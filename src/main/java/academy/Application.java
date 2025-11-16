@@ -1,7 +1,12 @@
 package academy;
 
+import academy.IO.FileLogOpener;
+import academy.IO.LogOpener;
+import academy.IO.WebLogOpener;
+import academy.core.FileLog;
 import picocli.CommandLine;
 import picocli.CommandLine.Command;
+import java.util.stream.Stream;
 
 @Command(name = "Application Example", version = "Example 1.0", mixinStandardHelpOptions = true)
 public class Application implements Runnable {
@@ -13,6 +18,14 @@ public class Application implements Runnable {
 
     @Override
     public void run() {
-        // реализуйте логику по парсингу лог-файлов :)
+        FileLogOpener fo = new FileLogOpener();
+        FileLog log = new FileLog();
+        try (Stream<String> lines = fo.openLog("C:\\Users\\Admin\\IdeaProjects\\hw3-log-analyzer\\scripts\\data\\input\\logs\\part1.txt")) {
+            log.parse(lines);
+            System.out.println(log.getCountLines());
+        }
+        catch(Exception e) {
+            System.exit(1);
+        }
     }
 }
