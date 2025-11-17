@@ -23,7 +23,6 @@ public class WebLogOpener implements LogOpener {
             .build();
         HttpResponse<Stream<String>> response =
             client.send(request, HttpResponse.BodyHandlers.ofLines());
-
         return response.body();
     }
 }
