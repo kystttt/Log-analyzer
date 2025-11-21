@@ -19,17 +19,19 @@ public class Application implements Runnable {
 
     @Override
     public void run() {
-        FileLogOpener fo = new FileLogOpener();
+        LogOpener fo = new WebLogOpener();
         FileLog log = new FileLog();
-        try (Stream<String> lines = fo.openLog("C:\\Users\\Admin\\IdeaProjects\\hw3-log-analyzer\\scripts\\data\\input\\logs\\part1.txt")) {
+        try (Stream<String> lines = fo.openLog("https://raw.githubusercontent.com/elastic/examples/master/Common%20Data%20Formats/nginx_logs/nginx_logs")) {
             log.parse(lines);
-            for (Map.Entry<String, Integer> entry: log.getTopResource().entrySet()){
-                String key = entry.getKey();
-                Integer value = entry.getValue();
-                System.out.println("Key: " + key + " Value: " + value);
+            for (String tmp : log.getProtocolName()){
+                System.out.println(tmp);
+            }
+            for (Map.Entry<String, Double> entry : log.getDateStat().entrySet()){
+                System.out.println(entry.getKey() + " : " + entry.getValue() + "%");
             }
         }
         catch(Exception e) {
+            System.out.println(e);
             System.exit(1);
         }
     }
