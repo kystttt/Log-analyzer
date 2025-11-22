@@ -1,11 +1,13 @@
 package academy;
 
-import academy.IO.FileLogOpener;
 import academy.IO.LogOpener;
 import academy.IO.WebLogOpener;
-import academy.core.FileLog;
+import academy.core.LogParser;
+import academy.core.LogsStatsCollector;
+import academy.core.NginxLogParser;
 import picocli.CommandLine;
 import picocli.CommandLine.Command;
+import java.time.LocalDate;
 import java.util.Map;
 import java.util.stream.Stream;
 
@@ -20,13 +22,14 @@ public class Application implements Runnable {
     @Override
     public void run() {
         LogOpener fo = new WebLogOpener();
-        FileLog log = new FileLog();
+        LogParser parser = new NginxLogParser();
+        LogsStatsCollector stats = new LogsStatsCollector();
         try (Stream<String> lines = fo.openLog("https://raw.githubusercontent.com/elastic/examples/master/Common%20Data%20Formats/nginx_logs/nginx_logs")) {
-            log.parse(lines);
-            for (String tmp : log.getProtocolName()){
+            stats.acceptAll(lines, parser);
+            for (String tmp : stats.getProtocolName()){
                 System.out.println(tmp);
             }
-            for (Map.Entry<String, Double> entry : log.getDateStat().entrySet()){
+            for (Map.Entry<LocalDate, Double> entry : stats.getDateStat().entrySet()){
                 System.out.println(entry.getKey() + " : " + entry.getValue() + "%");
             }
         }
