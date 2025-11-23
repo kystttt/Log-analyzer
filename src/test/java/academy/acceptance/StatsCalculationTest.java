@@ -1,16 +1,15 @@
 package academy.acceptance;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import academy.core.LogReportMapper;
 import academy.core.LogsStatsCollector;
 import academy.dto.LogEntry;
 import academy.dto.LogReport;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-
 import java.time.LocalDate;
 import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 
 public class StatsCalculationTest {
 
@@ -23,13 +22,7 @@ public class StatsCalculationTest {
         for (int i = 1; i <= 20; i++) {
             int size = i * 10;
             LogEntry entry = new LogEntry(
-                "127.0.0.1",
-                d,
-                "/test/resource" + (i % 2),
-                "HTTP/1.1",
-                (i % 2 == 0) ? 200 : 404,
-                size
-            );
+                    "127.0.0.1", d, "/test/resource" + (i % 2), "HTTP/1.1", (i % 2 == 0) ? 200 : 404, size);
             stats.accept(entry);
         }
 
@@ -41,16 +34,20 @@ public class StatsCalculationTest {
         assertEquals(10L, report.resources().get(0).totalRequestsCount());
         assertEquals(10L, report.resources().get(1).totalRequestsCount());
 
-        assertEquals(10L, report.responseCodes().stream()
-            .filter(rc -> rc.code() == 200)
-            .findFirst()
-            .orElseThrow()
-            .totalResponsesCount());
+        assertEquals(
+                10L,
+                report.responseCodes().stream()
+                        .filter(rc -> rc.code() == 200)
+                        .findFirst()
+                        .orElseThrow()
+                        .totalResponsesCount());
 
-        assertEquals(10L, report.responseCodes().stream()
-            .filter(rc -> rc.code() == 404)
-            .findFirst()
-            .orElseThrow()
-            .totalResponsesCount());
+        assertEquals(
+                10L,
+                report.responseCodes().stream()
+                        .filter(rc -> rc.code() == 404)
+                        .findFirst()
+                        .orElseThrow()
+                        .totalResponsesCount());
     }
 }

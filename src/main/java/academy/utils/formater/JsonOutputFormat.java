@@ -5,14 +5,11 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.util.DefaultIndenter;
 import com.fasterxml.jackson.core.util.DefaultPrettyPrinter;
 import com.fasterxml.jackson.databind.ObjectMapper;
-
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 
-/**
- * Переводит информацию лога к Json формату
- */
-public class JsonOutputFormat implements OutputFormat{
+/** Переводит информацию лога к Json формату */
+public class JsonOutputFormat implements OutputFormat {
     ObjectMapper mapper;
 
     public JsonOutputFormat() {
@@ -24,7 +21,7 @@ public class JsonOutputFormat implements OutputFormat{
 
     @Override
     public String write(LogReport report) {
-        try{
+        try {
             DefaultPrettyPrinter pp = new DefaultPrettyPrinter();
             pp.indentArraysWith(DefaultIndenter.SYSTEM_LINEFEED_INSTANCE);
             return mapper.writer(pp).writeValueAsString(report);

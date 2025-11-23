@@ -1,7 +1,6 @@
 package academy.core;
 
 import academy.dto.LogEntry;
-import org.apache.logging.log4j.LogManager;
 import java.text.ParseException;
 import java.time.LocalDate;
 import java.util.HashMap;
@@ -12,16 +11,16 @@ import java.util.Map;
 import java.util.NavigableMap;
 import java.util.Set;
 import java.util.TreeMap;
-import org.apache.logging.log4j.Logger;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
-/**
- * Собирает нужную информацию из распаршенных логов
- */
+/** Собирает нужную информацию из распаршенных логов */
 public class LogsStatsCollector {
     private static final Logger log = LogManager.getLogger(LogsStatsCollector.class);
-    private long countLines; ;
+    private long countLines;
+    ;
     private int maxSizeValue;
     private int sumSizes;
     private final Map<Integer, Long> freq = new HashMap<>();
@@ -32,23 +31,23 @@ public class LogsStatsCollector {
 
     /**
      * Собирает всю информацию по всем логам
+     *
      * @param lines строка лога
      * @param parser парсер
      */
-    public void acceptAll(Stream<String> lines, LogParser parser,
-                          LocalDate from, LocalDate to){
+    public void acceptAll(Stream<String> lines, LogParser parser, LocalDate from, LocalDate to) {
         lines.forEach(line -> {
-            try{
+            try {
                 LogEntry entry = parser.parse(line);
                 LocalDate d = entry.date();
-                if (from != null && d.isBefore(from)){
+                if (from != null && d.isBefore(from)) {
                     return;
                 }
                 if (to != null && d.isAfter(to)) {
                     return;
                 }
                 this.accept(entry);
-            } catch (ParseException e){
+            } catch (ParseException e) {
                 log.warn("Bad log line, skipped: {}", line);
             }
         });
@@ -56,13 +55,14 @@ public class LogsStatsCollector {
 
     /**
      * Собирает основную статистику
+     *
      * @param entry распаршенный лог
      */
-    public void accept(LogEntry entry){
+    public void accept(LogEntry entry) {
         countLines++;
         int curSizeValue = entry.size();
         sumSizes += curSizeValue;
-        if (maxSizeValue < curSizeValue){
+        if (maxSizeValue < curSizeValue) {
             maxSizeValue = curSizeValue;
         }
         codeUniq.add(entry.protocol());
@@ -78,34 +78,38 @@ public class LogsStatsCollector {
 
     /**
      * Геттер для количества строк
+     *
      * @return возвращает количество строк
      */
-    public long getCountLines(){return countLines;}
+    public long getCountLines() {
+        return countLines;
+    }
 
     /**
      * Геттер мапы с частотой встречаемости кодов ответа
+     *
      * @return возвращает мапу с количеством каждого кода ответа, который встречается в логах
      */
-    public Map<Integer, Long> getFreq(){return freq;}
+    public Map<Integer, Long> getFreq() {
+        return freq;
+    }
 
     /**
      * Высчитывает топ 10 ресурсов
+     *
      * @return возврвщает топ 10 ресурсов, отсортированный по убыванию
      */
     public Map<String, Long> getTopResource() {
         return topResource.entrySet().stream()
-            .sorted(Map.Entry.<String, Long>comparingByValue().reversed())
-            .limit(10)
-            .collect(java.util.stream.Collectors.toMap(
-                Map.Entry::getKey,
-                Map.Entry::getValue,
-                (a, b) -> a,
-                LinkedHashMap::new
-            ));
+                .sorted(Map.Entry.<String, Long>comparingByValue().reversed())
+                .limit(10)
+                .collect(java.util.stream.Collectors.toMap(
+                        Map.Entry::getKey, Map.Entry::getValue, (a, b) -> a, LinkedHashMap::new));
     }
 
     /**
      * Геттер максимального размера ответа от сервера
+     *
      * @return возвроащает максимальный ответ от сервера
      */
     public double getMaxSizeValue() {
@@ -115,9 +119,10 @@ public class LogsStatsCollector {
 
     /**
      * Считает средний размер ответа от сервера
+     *
      * @return Возвращает средний размер от сервера в double, округленный до 2 знаков
      */
-    public double getAvgSizeValue(){
+    public double getAvgSizeValue() {
         if (countLines == 0) {
             return 0.0;
         }
@@ -127,15 +132,14 @@ public class LogsStatsCollector {
 
     /**
      * Считает 95 перцентиль
+     *
      * @return возвращает размер равный 95 перцентеилю
      */
-    public double getSizeP95(){
+    public double getSizeP95() {
         return getPercentileFromFreq(sizeFreq, countLines, 0.95);
     }
 
-    /**
-     * Возвращаем значение размера ответа по его рангу
-     */
+    /** Возвращаем значение размера ответа по его рангу */
     private int findValueAtRank(NavigableMap<Integer, Long> freq, long rank) {
         long cumulative = 0;
         for (Map.Entry<Integer, Long> e : freq.entrySet()) {
@@ -147,12 +151,8 @@ public class LogsStatsCollector {
         return freq.lastKey();
     }
 
-    /**
-     * Считает перцентиль по распределению размеров
-     */
-    private double getPercentileFromFreq(NavigableMap<Integer, Long> freq,
-                                         long totalCount,
-                                         double p) {
+    /** Считает перцентиль по распределению размеров */
+    private double getPercentileFromFreq(NavigableMap<Integer, Long> freq, long totalCount, double p) {
         if (totalCount == 0 || freq.isEmpty()) {
             return 0.0;
         }
@@ -175,10 +175,11 @@ public class LogsStatsCollector {
 
     /**
      * Считает сколько процентов составляет логи по дате
+     *
      * @return возвращает число дабл, которое означает процент от общего числа
      */
-    private double calculPer(Long count){
-        if (countLines == 0){
+    private double calculPer(Long count) {
+        if (countLines == 0) {
             return 0;
         }
         double res = (double) (100 * count) / countLines;
@@ -187,57 +188,60 @@ public class LogsStatsCollector {
 
     /**
      * Считает сколько процентов занимают логи по всем датам в процентом соотношении
+     *
      * @return возвращает мапу с датами и их процентами от общего числа
      */
     public Map<LocalDate, Double> getDateStat() {
         return dateFreq.entrySet().stream()
-            .sorted(Map.Entry.comparingByKey()) // даты по возрастанию
-            .collect(Collectors.toMap(
-                Map.Entry::getKey,
-                e -> calculPer(e.getValue()),
-                (a, b) -> a,
-                LinkedHashMap::new
-            ));
+                .sorted(Map.Entry.comparingByKey()) // даты по возрастанию
+                .collect(Collectors.toMap(
+                        Map.Entry::getKey, e -> calculPer(e.getValue()), (a, b) -> a, LinkedHashMap::new));
     }
 
     /**
      * Подхватыавает используемые протоколы
+     *
      * @return возвращает множество с названиями протоколов, которые используются
      */
-    public Set<String> getProtocolName(){return codeUniq;}
+    public Set<String> getProtocolName() {
+        return codeUniq;
+    }
 
     /**
      * Геттер для мапы с количеством запросов в определенные даты
+     *
      * @return возвращает мапу с количеством запросов в каждую дату
      */
-    public Map<LocalDate, Long> getDateCounts() {return dateFreq;}
+    public Map<LocalDate, Long> getDateCounts() {
+        return dateFreq;
+    }
 
     public List<String> getProtocolsSorted() {
         return codeUniq.stream()
-            .sorted((a, b) -> {
-                boolean aHttp = a.startsWith("HTTP/");
-                boolean bHttp = b.startsWith("HTTP/");
-                if (aHttp && !bHttp) return -1;
-                if (!aHttp && bHttp) return 1;
-                if (aHttp && bHttp) {
-                    String[] pa = a.substring(5).split("\\.");
-                    String[] pb = b.substring(5).split("\\.");
-                    int majorA = Integer.parseInt(pa[0]);
-                    int majorB = Integer.parseInt(pb[0]);
-                    if (majorA != majorB) {
-                        return Integer.compare(majorA, majorB);
-                    }
+                .sorted((a, b) -> {
+                    boolean aHttp = a.startsWith("HTTP/");
+                    boolean bHttp = b.startsWith("HTTP/");
+                    if (aHttp && !bHttp) return -1;
+                    if (!aHttp && bHttp) return 1;
+                    if (aHttp && bHttp) {
+                        String[] pa = a.substring(5).split("\\.");
+                        String[] pb = b.substring(5).split("\\.");
+                        int majorA = Integer.parseInt(pa[0]);
+                        int majorB = Integer.parseInt(pb[0]);
+                        if (majorA != majorB) {
+                            return Integer.compare(majorA, majorB);
+                        }
 
-                    int minorA = pa.length > 1 ? Integer.parseInt(pa[1]) : 0;
-                    int minorB = pb.length > 1 ? Integer.parseInt(pb[1]) : 0;
-                    int cmpMinor = -Integer.compare(minorA, minorB);
-                    if (cmpMinor != 0) {
-                        return cmpMinor;
+                        int minorA = pa.length > 1 ? Integer.parseInt(pa[1]) : 0;
+                        int minorB = pb.length > 1 ? Integer.parseInt(pb[1]) : 0;
+                        int cmpMinor = -Integer.compare(minorA, minorB);
+                        if (cmpMinor != 0) {
+                            return cmpMinor;
+                        }
+                        return a.compareTo(b);
                     }
                     return a.compareTo(b);
-                }
-                return a.compareTo(b);
-            })
-            .toList();
+                })
+                .toList();
     }
 }

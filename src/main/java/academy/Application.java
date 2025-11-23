@@ -8,12 +8,6 @@ import academy.input.WebLogOpener;
 import academy.utils.LogPathResolver;
 import academy.utils.OutputFormatterFactory;
 import academy.utils.formater.OutputFormat;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
-import picocli.CommandLine;
-import picocli.CommandLine.Command;
-import picocli.CommandLine.Option;
-
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
@@ -22,55 +16,51 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+import picocli.CommandLine;
+import picocli.CommandLine.Command;
+import picocli.CommandLine.Option;
 
-@Command(
-    name = "log-analyzer",
-    mixinStandardHelpOptions = true,
-    description = "Анализирует Nginx логи"
-)
+@Command(name = "log-analyzer", mixinStandardHelpOptions = true, description = "Анализирует Nginx логи")
 public class Application implements Runnable {
 
     private static final Logger log = LogManager.getLogger(Application.class);
 
     @Option(
-        names = {"--path", "-p"},
-        required = true,
-        description = "Путь(и) к логам: локальные файлы, glob-ы или URL",
-        arity = "1..*"
-    )
+            names = {"--path", "-p"},
+            required = true,
+            description = "Путь(и) к логам: локальные файлы, glob-ы или URL",
+            arity = "1..*")
     private String[] paths;
 
     @Option(
-        names = {"--format", "-f"},
-        required = true,
-        description = "Формат отчёта: json, markdown, adoc"
-    )
+            names = {"--format", "-f"},
+            required = true,
+            description = "Формат отчёта: json, markdown, adoc")
     private String format;
 
     @Option(
-        names = {"--output", "-o"},
-        required = true,
-        description = "Путь для файла статистики"
-    )
+            names = {"--output", "-o"},
+            required = true,
+            description = "Путь для файла статистики")
     private String outputPath;
 
     @Option(
-        names = {"--from"},
-        description = "Начальная дата в ISO8601 (yyyy-MM-dd)"
-    )
+            names = {"--from"},
+            description = "Начальная дата в ISO8601 (yyyy-MM-dd)")
     private String from;
 
     @Option(
-        names = {"--to"},
-        description = "Конечная дата в ISO8601 (yyyy-MM-dd)"
-    )
+            names = {"--to"},
+            description = "Конечная дата в ISO8601 (yyyy-MM-dd)")
     private String to;
 
     @Override
     public void run() {
         try {
             LocalDate fromDate = null;
-            LocalDate toDate   = null;
+            LocalDate toDate = null;
 
             if (from != null && !from.isBlank()) {
                 try {
@@ -96,11 +86,11 @@ public class Application implements Runnable {
             LogParser parser = new NginxLogParser();
             LogsStatsCollector stats = new LogsStatsCollector();
 
-            LogPathResolver resolver   = new LogPathResolver();
-            LogOpener fileOpener       = new FileLogOpener();
-            LogOpener webOpener        = new WebLogOpener();
+            LogPathResolver resolver = new LogPathResolver();
+            LogOpener fileOpener = new FileLogOpener();
+            LogOpener webOpener = new WebLogOpener();
             OutputFormatterFactory factory = new OutputFormatterFactory();
-            OutputFormat formatter     = factory.get(format);
+            OutputFormat formatter = factory.get(format);
 
             List<String> reportFiles = new ArrayList<>();
 
@@ -156,23 +146,21 @@ public class Application implements Runnable {
         }
     }
 
-    /**
-     * Проверка пути вывода
-     */
+    /** Проверка пути вывода */
     private void validateOutputPath(Path out, String format) throws IOException {
 
         String fileName = out.getFileName().toString().toLowerCase();
-        String expectedExt = switch (format.toLowerCase()) {
-            case "json"     -> ".json";
-            case "markdown" -> ".md";
-            case "adoc"     -> ".ad";
-            default         -> throw new IllegalArgumentException("Unsupported format: " + format);
-        };
+        String expectedExt =
+                switch (format.toLowerCase()) {
+                    case "json" -> ".json";
+                    case "markdown" -> ".md";
+                    case "adoc" -> ".ad";
+                    default -> throw new IllegalArgumentException("Unsupported format: " + format);
+                };
 
         if (!fileName.endsWith(expectedExt)) {
             throw new IllegalArgumentException(
-                "Output file extension must be " + expectedExt + " for format " + format
-            );
+                    "Output file extension must be " + expectedExt + " for format " + format);
         }
 
         if (Files.exists(out)) {

@@ -1,37 +1,29 @@
 package academy.acceptance;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import academy.dto.*;
 import academy.utils.formater.AdocOutputFormat;
 import academy.utils.formater.JsonOutputFormat;
 import academy.utils.formater.MarkdownOutputFormat;
 import academy.utils.formater.OutputFormat;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-
 import java.time.LocalDate;
 import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 
 public class StatsReportTest {
 
     private LogReport sampleReport() {
         ResponseSizeStats sizes = new ResponseSizeStats(123.45, 200, 190.0);
 
-        List<ResourceStat> resources = List.of(
-            new ResourceStat("/r1", 10),
-            new ResourceStat("/r2", 5)
-        );
+        List<ResourceStat> resources = List.of(new ResourceStat("/r1", 10), new ResourceStat("/r2", 5));
 
-        List<ResponseCodeStat> codes = List.of(
-            new ResponseCodeStat(200, 12),
-            new ResponseCodeStat(404, 3)
-        );
+        List<ResponseCodeStat> codes = List.of(new ResponseCodeStat(200, 12), new ResponseCodeStat(404, 3));
 
         List<RequestsPerDateStat> perDate = List.of(
-            new RequestsPerDateStat(LocalDate.of(2025, 1, 1), "Wednesday", 10, 66.67),
-            new RequestsPerDateStat(LocalDate.of(2025, 1, 2), "Thursday", 5, 33.33)
-        );
+                new RequestsPerDateStat(LocalDate.of(2025, 1, 1), "Wednesday", 10, 66.67),
+                new RequestsPerDateStat(LocalDate.of(2025, 1, 2), "Thursday", 5, 33.33));
 
         List<String> files = List.of("file1.log", "file2.log");
         List<String> protocols = List.of("HTTP/1.1", "HTTP/2");

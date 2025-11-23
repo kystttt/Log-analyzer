@@ -1,14 +1,13 @@
 package academy;
 
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-import picocli.CommandLine;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import picocli.CommandLine;
 
 public class ApplicationTest {
 
@@ -21,9 +20,7 @@ public class ApplicationTest {
         String logsPattern = "scripts/data/input/logs/part1.txt";
 
         int exitCode = new CommandLine(new Application())
-            .execute("--path", logsPattern,
-                "--format", "json",
-                "--output", out.toString());
+                .execute("--path", logsPattern, "--format", "json", "--output", out.toString());
 
         assertEquals(0, exitCode);
         assertTrue(Files.exists(out));

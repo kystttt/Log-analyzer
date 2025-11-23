@@ -1,20 +1,19 @@
 package academy.acceptance;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import academy.utils.LogPathResolver;
 import academy.utils.OutputFormatterFactory;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.NullAndEmptySource;
-import org.junit.jupiter.params.provider.ValueSource;
-
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
-
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 public class ArgumentValidationTest {
 
@@ -23,10 +22,7 @@ public class ArgumentValidationTest {
     void test1() {
         LogPathResolver resolver = new LogPathResolver();
 
-        IOException ex = assertThrows(
-            IOException.class,
-            () -> resolver.resolveLocal("some/not/existing/path/*.log")
-        );
+        IOException ex = assertThrows(IOException.class, () -> resolver.resolveLocal("some/not/existing/path/*.log"));
 
         assertTrue(ex.getMessage().contains("No files match pattern"));
     }
@@ -40,10 +36,7 @@ public class ArgumentValidationTest {
         Path bad = tmpDir.resolve("bad.docx");
         Files.writeString(bad, "dummy");
 
-        IOException ex = assertThrows(
-            IOException.class,
-            () -> resolver.resolveLocal(bad.toString())
-        );
+        IOException ex = assertThrows(IOException.class, () -> resolver.resolveLocal(bad.toString()));
 
         assertTrue(ex.getMessage().contains("Unsupported file format"));
     }
@@ -65,10 +58,7 @@ public class ArgumentValidationTest {
     @DisplayName("Результаты запрошены в неподдерживаемом формате {0}")
     void test5(String format) {
         OutputFormatterFactory factory = new OutputFormatterFactory();
-        IllegalArgumentException ex = assertThrows(
-            IllegalArgumentException.class,
-            () -> factory.get(format)
-        );
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () -> factory.get(format));
 
         assertTrue(ex.getMessage().contains("Unsupported format"));
     }
@@ -84,12 +74,13 @@ public class ArgumentValidationTest {
         Path out = Path.of(output);
         String fileName = out.getFileName().toString().toLowerCase();
 
-        String expectedExt = switch (format) {
-            case "json" -> ".json";
-            case "markdown" -> ".md";
-            case "adoc" -> ".ad";
-            default -> throw new IllegalArgumentException();
-        };
+        String expectedExt =
+                switch (format) {
+                    case "json" -> ".json";
+                    case "markdown" -> ".md";
+                    case "adoc" -> ".ad";
+                    default -> throw new IllegalArgumentException();
+                };
 
         assertFalse(fileName.endsWith(expectedExt));
     }

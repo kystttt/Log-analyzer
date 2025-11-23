@@ -9,9 +9,7 @@ import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Отвечать за путь до логов
- */
+/** Отвечать за путь до логов */
 public class LogPathResolver {
 
     private static boolean isSupported(Path path) {
@@ -21,6 +19,7 @@ public class LogPathResolver {
 
     /**
      * Проверяет, путь - ссылка или нет
+     *
      * @param path проверяемый путь
      * @return true в случае, если путь удаленный
      */
@@ -28,14 +27,10 @@ public class LogPathResolver {
         return path.startsWith("http://") || path.startsWith("https://");
     }
 
-    /**
-     * Разворачивает локальный путь или glob-паттерн (tmp/*.log)
-     * в список конкретных файлов
-     */
+    /** Разворачивает локальный путь или glob-паттерн (tmp/*.log) в список конкретных файлов */
     public List<Path> resolveLocal(String pattern) throws IOException {
         String normalized = pattern.replace("\\", "/");
-        PathMatcher matcher = FileSystems.getDefault()
-            .getPathMatcher("glob:" + normalized);
+        PathMatcher matcher = FileSystems.getDefault().getPathMatcher("glob:" + normalized);
         String baseDirString = extractBaseDir(normalized);
         Path baseDir = Paths.get(baseDirString).toAbsolutePath();
         if (!Files.exists(baseDir) || !Files.isDirectory(baseDir)) {
@@ -43,17 +38,13 @@ public class LogPathResolver {
         }
         List<Path> matches = new ArrayList<>();
         try (var stream = Files.walk(baseDir)) {
-            stream
-                .filter(Files::isRegularFile)
-                .forEach(p -> {
-                    String rel = baseDir.relativize(p).toString().replace("\\", "/");
-                    String forMatch = baseDirString.equals(".")
-                        ? rel
-                        : baseDirString + "/" + rel;
-                    if (matcher.matches(FileSystems.getDefault().getPath(forMatch))) {
-                        matches.add(p);
-                    }
-                });
+            stream.filter(Files::isRegularFile).forEach(p -> {
+                String rel = baseDir.relativize(p).toString().replace("\\", "/");
+                String forMatch = baseDirString.equals(".") ? rel : baseDirString + "/" + rel;
+                if (matcher.matches(FileSystems.getDefault().getPath(forMatch))) {
+                    matches.add(p);
+                }
+            });
         }
 
         if (matches.isEmpty()) {
@@ -67,9 +58,7 @@ public class LogPathResolver {
         return matches;
     }
 
-    /**
-     * Определяет базовую директорию
-     */
+    /** Определяет базовую директорию */
     private static String extractBaseDir(String normalizedPattern) {
         int wildcardIdx = indexOfWildcard(normalizedPattern);
         if (wildcardIdx == -1) {
@@ -86,16 +75,14 @@ public class LogPathResolver {
         }
     }
 
-    /**
-     * Ищет позицию первого символа подстановки в заданном шаблоне
-     */
+    /** Ищет позицию первого символа подстановки в заданном шаблоне */
     private static int indexOfWildcard(String s) {
         int i1 = s.indexOf('*');
         int i2 = s.indexOf('?');
         int i3 = s.indexOf('[');
         int i4 = s.indexOf('{');
         int idx = -1;
-        for (int i : new int[]{i1, i2, i3, i4}) {
+        for (int i : new int[] {i1, i2, i3, i4}) {
             if (i != -1 && (idx == -1 || i < idx)) {
                 idx = i;
             }
@@ -105,12 +92,13 @@ public class LogPathResolver {
 
     /**
      * Разворачивает локальный путь в список имён файлов
+     *
      * @param pattern путь
      * @return возвращает лист со списком имён файлов
      */
     public List<String> resolveLocalNames(String pattern) throws IOException {
         return resolveLocal(pattern).stream()
-            .map(p -> p.getFileName().toString())
-            .toList();
+                .map(p -> p.getFileName().toString())
+                .toList();
     }
 }

@@ -6,23 +6,19 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.stream.Stream;
 
-/**
- * Класс, который отвечает за открытие лога по введенной ссылке
- */
+/** Класс, который отвечает за открытие лога по введенной ссылке */
 public class WebLogOpener implements LogOpener {
 
     /**
      * Соблюдаем контракт
+     *
      * @param uri путь до файла
      */
     @Override
-    public Stream<String> openLog(String uri)throws Exception {
+    public Stream<String> openLog(String uri) throws Exception {
         HttpClient client = HttpClient.newHttpClient();
-        HttpRequest request = HttpRequest.newBuilder()
-            .uri(URI.create(uri))
-            .build();
-        HttpResponse<Stream<String>> response =
-            client.send(request, HttpResponse.BodyHandlers.ofLines());
+        HttpRequest request = HttpRequest.newBuilder().uri(URI.create(uri)).build();
+        HttpResponse<Stream<String>> response = client.send(request, HttpResponse.BodyHandlers.ofLines());
         return response.body();
     }
 }

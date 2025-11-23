@@ -4,38 +4,31 @@ import academy.dto.LogReport;
 import academy.dto.RequestsPerDateStat;
 import academy.dto.ResourceStat;
 import academy.dto.ResponseCodeStat;
-
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
 
-/**
- * Переводит информацию лога к Adoc(ascii-doc) формату
- */
+/** Переводит информацию лога к Adoc(ascii-doc) формату */
 public class AdocOutputFormat implements OutputFormat {
-    private static final DateTimeFormatter DATE_FMT =
-        DateTimeFormatter.ofPattern("dd.MM.yyyy");
+    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd.MM.yyyy");
 
-    /**
-     * Расшифровка кодов ответов HTTP.
-     */
+    /** Расшифровка кодов ответов HTTP. */
     private static final Map<Integer, String> STATUS_NAMES = Map.ofEntries(
-        Map.entry(200, "OK"),
-        Map.entry(201, "Created"),
-        Map.entry(204, "No Content"),
-        Map.entry(301, "Moved Permanently"),
-        Map.entry(302, "Found"),
-        Map.entry(304, "Not Modified"),
-        Map.entry(400, "Bad Request"),
-        Map.entry(401, "Unauthorized"),
-        Map.entry(403, "Forbidden"),
-        Map.entry(404, "Not Found"),
-        Map.entry(416, "Range Not Satisfiable"),
-        Map.entry(500, "Internal Server Error"),
-        Map.entry(502, "Bad Gateway"),
-        Map.entry(503, "Service Unavailable")
-    );
+            Map.entry(200, "OK"),
+            Map.entry(201, "Created"),
+            Map.entry(204, "No Content"),
+            Map.entry(301, "Moved Permanently"),
+            Map.entry(302, "Found"),
+            Map.entry(304, "Not Modified"),
+            Map.entry(400, "Bad Request"),
+            Map.entry(401, "Unauthorized"),
+            Map.entry(403, "Forbidden"),
+            Map.entry(404, "Not Found"),
+            Map.entry(416, "Range Not Satisfiable"),
+            Map.entry(500, "Internal Server Error"),
+            Map.entry(502, "Bad Gateway"),
+            Map.entry(503, "Service Unavailable"));
 
     @Override
     public String write(LogReport report) {
@@ -58,31 +51,27 @@ public class AdocOutputFormat implements OutputFormat {
         if (report.files() == null || report.files().isEmpty()) {
             filesCell = "-";
         } else {
-            filesCell = report.files().stream()
-                .map(f -> "`" + f + "`")
-                .collect(Collectors.joining(", "));
+            filesCell = report.files().stream().map(f -> "`" + f + "`").collect(Collectors.joining(", "));
         }
 
         String fromDateStr = "-";
-        String toDateStr   = "-";
+        String toDateStr = "-";
 
         List<RequestsPerDateStat> dates = report.requestsPerDate();
         if (dates != null && !dates.isEmpty()) {
-            Optional<LocalDate> min = dates.stream()
-                .map(RequestsPerDateStat::date)
-                .min(LocalDate::compareTo);
-            Optional<LocalDate> max = dates.stream()
-                .map(RequestsPerDateStat::date)
-                .max(LocalDate::compareTo);
+            Optional<LocalDate> min =
+                    dates.stream().map(RequestsPerDateStat::date).min(LocalDate::compareTo);
+            Optional<LocalDate> max =
+                    dates.stream().map(RequestsPerDateStat::date).max(LocalDate::compareTo);
 
             fromDateStr = min.map(d -> d.format(DATE_FMT)).orElse("-");
-            toDateStr   = max.map(d -> d.format(DATE_FMT)).orElse("-");
+            toDateStr = max.map(d -> d.format(DATE_FMT)).orElse("-");
         }
 
-        long   totalCount = report.totalRequestsCount();
-        double avg        = report.responseSizeInBytes().average();
-        double    max        = report.responseSizeInBytes().max();
-        double p95        = report.responseSizeInBytes().p95();
+        long totalCount = report.totalRequestsCount();
+        double avg = report.responseSizeInBytes().average();
+        double max = report.responseSizeInBytes().max();
+        double p95 = report.responseSizeInBytes().p95();
 
         sb.append("|===\n");
         sb.append("|Метрика |Значение\n");
@@ -96,9 +85,7 @@ public class AdocOutputFormat implements OutputFormat {
         sb.append("|===\n");
     }
 
-    /**
-     * Выводит запрашиваемые ресурсы
-     */
+    /** Выводит запрашиваемые ресурсы */
     private void buildResources(LogReport report, StringBuilder sb) {
         sb.append("== Запрашиваемые ресурсы\n\n");
 
@@ -107,18 +94,16 @@ public class AdocOutputFormat implements OutputFormat {
 
         for (ResourceStat res : report.resources()) {
             sb.append("|`")
-                .append(res.resource())
-                .append("` |")
-                .append(formatNumber(res.totalRequestsCount()))
-                .append("\n");
+                    .append(res.resource())
+                    .append("` |")
+                    .append(formatNumber(res.totalRequestsCount()))
+                    .append("\n");
         }
 
         sb.append("|===\n");
     }
 
-    /**
-     * Выводит коды ответов
-     */
+    /** Выводит коды ответов */
     private void buildResponseCodes(LogReport report, StringBuilder sb) {
         sb.append("== Коды ответа\n\n");
 
@@ -128,20 +113,18 @@ public class AdocOutputFormat implements OutputFormat {
         for (ResponseCodeStat rc : report.responseCodes()) {
             String reason = STATUS_NAMES.getOrDefault(rc.code(), "-");
             sb.append("|")
-                .append(rc.code())
-                .append(" |")
-                .append(reason)
-                .append(" |")
-                .append(formatNumber(rc.totalResponsesCount()))
-                .append("\n");
+                    .append(rc.code())
+                    .append(" |")
+                    .append(reason)
+                    .append(" |")
+                    .append(formatNumber(rc.totalResponsesCount()))
+                    .append("\n");
         }
 
         sb.append("|===\n");
     }
 
-    /**
-     * Форматирует целое число в стиле 10_000.
-     */
+    /** Форматирует целое число в стиле 10_000. */
     private String formatNumber(long n) {
         String s = Long.toString(n);
         StringBuilder res = new StringBuilder();
@@ -156,9 +139,7 @@ public class AdocOutputFormat implements OutputFormat {
         return res.toString();
     }
 
-    /**
-     * Перегрузка для double — округляем и дальше форматируем как long.
-     */
+    /** Перегрузка для double — округляем и дальше форматируем как long. */
     private String formatNumber(double n) {
         long rounded = Math.round(n);
         return formatNumber(rounded);
