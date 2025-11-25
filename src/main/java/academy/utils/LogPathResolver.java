@@ -7,12 +7,22 @@ import java.nio.file.Path;
 import java.nio.file.PathMatcher;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /** Отвечать за путь до логов */
 public class LogPathResolver {
 
     private static boolean isSupported(Path path) {
-        String name = path.getFileName().toString().toLowerCase();
+        if (path == null) {
+            return false;
+        }
+
+        Path fileNamePath = path.getFileName();
+        if (fileNamePath == null) {
+            return false;
+        }
+
+        String name = fileNamePath.toString().toLowerCase(Locale.ROOT);
         return name.endsWith(".log") || name.endsWith(".txt");
     }
 
@@ -87,17 +97,5 @@ public class LogPathResolver {
             }
         }
         return idx;
-    }
-
-    /**
-     * Разворачивает локальный путь в список имён файлов
-     *
-     * @param pattern путь
-     * @return возвращает лист со списком имён файлов
-     */
-    public List<String> resolveLocalNames(String pattern) throws IOException {
-        return resolveLocal(pattern).stream()
-                .map(p -> p.getFileName().toString())
-                .toList();
     }
 }
