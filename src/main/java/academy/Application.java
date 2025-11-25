@@ -1,6 +1,9 @@
 package academy;
 
-import academy.core.*;
+import academy.core.LogParser;
+import academy.core.LogReportMapper;
+import academy.core.LogsStatsCollector;
+import academy.core.NginxLogParser;
 import academy.dto.LogReport;
 import academy.input.FileLogOpener;
 import academy.input.LogOpener;
@@ -10,7 +13,9 @@ import academy.utils.OutputFormatterFactory;
 import academy.utils.formater.OutputFormat;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.*;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;

@@ -3,7 +3,8 @@ package academy.utils.formater;
 import academy.dto.LogReport;
 import academy.dto.ResourceStat;
 import academy.dto.ResponseCodeStat;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
 
 /** Переводит информацию лога в формат Markdown */
 public class MarkdownOutputFormat extends AbstractTextOutputFormat {
