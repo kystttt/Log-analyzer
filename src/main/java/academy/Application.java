@@ -183,6 +183,10 @@ public class Application implements Runnable {
     }
 
     public static void main(String[] args) {
+        // Логирование входных параметров для проверки работоспособности black-box тестов
+        debugArgs(Arrays.asList(args));
+
+        // Запуск программы
         int exitCode = new CommandLine(new Application()).execute(args);
         System.exit(exitCode);
     }
