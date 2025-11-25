@@ -1,35 +1,12 @@
 package academy.utils.formater;
 
 import academy.dto.LogReport;
-import academy.dto.RequestsPerDateStat;
 import academy.dto.ResourceStat;
 import academy.dto.ResponseCodeStat;
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.util.*;
-import java.util.stream.Collectors;
 
 /** Переводит информацию лога в формат Markdown */
-public class MarkdownOutputFormat implements OutputFormat {
-
-    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd.MM.yyyy");
-
-    /** Расшифровка кодов ответов HTTP */
-    private static final Map<Integer, String> STATUS_NAMES = Map.ofEntries(
-            Map.entry(200, "OK"),
-            Map.entry(201, "Created"),
-            Map.entry(204, "No Content"),
-            Map.entry(301, "Moved Permanently"),
-            Map.entry(302, "Found"),
-            Map.entry(304, "Not Modified"),
-            Map.entry(400, "Bad Request"),
-            Map.entry(401, "Unauthorized"),
-            Map.entry(403, "Forbidden"),
-            Map.entry(404, "Not Found"),
-            Map.entry(416, "Range Not Satisfiable"),
-            Map.entry(500, "Internal Server Error"),
-            Map.entry(502, "Bad Gateway"),
-            Map.entry(503, "Service Unavailable"));
+public class MarkdownOutputFormat extends AbstractTextOutputFormat {
 
     @Override
     public String write(LogReport report) {
@@ -49,40 +26,19 @@ public class MarkdownOutputFormat implements OutputFormat {
     private void buildGeneralInfo(LogReport report, StringBuilder sb) {
         sb.append("#### Общая информация\n\n");
 
-        String filesCell = report.files().stream().map(f -> "`" + f + "`").collect(Collectors.joining(", "));
-        if (filesCell.isEmpty()) {
-            filesCell = "-";
-        }
-
-        String fromDateStr = "-";
-        String toDateStr = "-";
-        List<RequestsPerDateStat> dates = report.requestsPerDate();
-        if (dates != null && !dates.isEmpty()) {
-            Optional<LocalDate> min =
-                    dates.stream().map(RequestsPerDateStat::date).min(LocalDate::compareTo);
-            Optional<LocalDate> max =
-                    dates.stream().map(RequestsPerDateStat::date).max(LocalDate::compareTo);
-
-            fromDateStr = min.map(d -> d.format(DATE_FMT)).orElse("-");
-            toDateStr = max.map(d -> d.format(DATE_FMT)).orElse("-");
-        }
-
-        long totalCount = report.totalRequestsCount();
-        double avg = report.responseSizeInBytes().average();
-        double max = report.responseSizeInBytes().max();
-        double p95 = report.responseSizeInBytes().p95();
+        GeneralInfo info = buildGeneralInfoData(report);
 
         String header1 = "Метрика";
         String header2 = "Значение";
 
         List<String[]> rows = new ArrayList<>();
-        rows.add(new String[] {"Файл(-ы)", filesCell});
-        rows.add(new String[] {"Начальная дата", fromDateStr});
-        rows.add(new String[] {"Конечная дата", toDateStr});
-        rows.add(new String[] {"Количество запросов", formatNumber(totalCount)});
-        rows.add(new String[] {"Средний размер ответа", formatNumber(avg) + "b"});
-        rows.add(new String[] {"Максимальный размер ответа", formatNumber(max) + "b"});
-        rows.add(new String[] {"95p размера ответа", formatNumber(p95) + "b"});
+        rows.add(new String[] {"Файл(-ы)", info.filesCell()});
+        rows.add(new String[] {"Начальная дата", info.fromDateStr()});
+        rows.add(new String[] {"Конечная дата", info.toDateStr()});
+        rows.add(new String[] {"Количество запросов", formatNumber(info.totalCount())});
+        rows.add(new String[] {"Средний размер ответа", formatNumber(info.avgSize()) + "b"});
+        rows.add(new String[] {"Максимальный размер ответа", formatNumber(info.maxSize()) + "b"});
+        rows.add(new String[] {"95p размера ответа", formatNumber(info.p95Size()) + "b"});
 
         int w1 = header1.length();
         int w2 = header2.length();
@@ -90,6 +46,7 @@ public class MarkdownOutputFormat implements OutputFormat {
             w1 = Math.max(w1, r[0].length());
             w2 = Math.max(w2, r[1].length());
         }
+
         sb.append("| ")
                 .append(padCenter(header1, w1))
                 .append(" | ")
@@ -97,7 +54,7 @@ public class MarkdownOutputFormat implements OutputFormat {
                 .append(" |\n");
         sb.append("|:")
                 .append(repeat('-', w1))
-                .append(":|:") // центрируем второй столбец
+                .append(":|:")
                 .append(repeat('-', w2))
                 .append(":|\n");
         for (String[] r : rows) {
@@ -211,26 +168,5 @@ public class MarkdownOutputFormat implements OutputFormat {
 
     private String repeat(char ch, int count) {
         return String.valueOf(ch).repeat(Math.max(0, count));
-    }
-
-    /** Форматирует целое число в стиле 10_000 */
-    private String formatNumber(long n) {
-        String s = Long.toString(n);
-        StringBuilder res = new StringBuilder();
-        int len = s.length();
-        for (int i = 0; i < len; i++) {
-            res.append(s.charAt(i));
-            int left = len - i - 1;
-            if (left > 0 && left % 3 == 0) {
-                res.append('_');
-            }
-        }
-        return res.toString();
-    }
-
-    /** Перегрузка для double — округляем и форматируем как long */
-    private String formatNumber(double n) {
-        long rounded = Math.round(n);
-        return formatNumber(rounded);
     }
 }
