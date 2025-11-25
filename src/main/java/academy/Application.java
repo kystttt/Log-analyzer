@@ -121,7 +121,7 @@ public class Application implements Runnable {
 
             LogReport report = LogReportMapper.fromStats(stats, reportFiles);
 
-            Path out = Paths.get(outputPath);
+            Path out = Path.of(outputPath);
             validateOutputPath(out, format);
 
             String text = formatter.write(report);

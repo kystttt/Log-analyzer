@@ -5,7 +5,7 @@ import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.PathMatcher;
-import java.nio.file.Paths;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -32,7 +32,7 @@ public class LogPathResolver {
         String normalized = pattern.replace("\\", "/");
         PathMatcher matcher = FileSystems.getDefault().getPathMatcher("glob:" + normalized);
         String baseDirString = extractBaseDir(normalized);
-        Path baseDir = Paths.get(baseDirString).toAbsolutePath();
+        Path baseDir = Path.of(baseDirString).toAbsolutePath();
         if (!Files.exists(baseDir) || !Files.isDirectory(baseDir)) {
             throw new IOException("No files match pattern: " + pattern);
         }
@@ -62,7 +62,7 @@ public class LogPathResolver {
     private static String extractBaseDir(String normalizedPattern) {
         int wildcardIdx = indexOfWildcard(normalizedPattern);
         if (wildcardIdx == -1) {
-            Path p = Paths.get(normalizedPattern);
+            Path p = Path.of(normalizedPattern);
             Path parent = p.getParent();
             return parent != null ? parent.toString() : ".";
         }
