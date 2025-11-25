@@ -20,7 +20,6 @@ import org.apache.logging.log4j.Logger;
 public class LogsStatsCollector {
     private static final Logger log = LogManager.getLogger(LogsStatsCollector.class);
     private long countLines;
-    ;
     private int maxSizeValue;
     private int sumSizes;
     private final Map<Integer, Long> freq = new HashMap<>();
@@ -103,7 +102,7 @@ public class LogsStatsCollector {
         return topResource.entrySet().stream()
                 .sorted(Map.Entry.<String, Long>comparingByValue().reversed())
                 .limit(10)
-                .collect(java.util.stream.Collectors.toMap(
+                .collect(Collectors.toMap(
                         Map.Entry::getKey, Map.Entry::getValue, (a, b) -> a, LinkedHashMap::new));
     }
 
