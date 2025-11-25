@@ -218,44 +218,45 @@ public class LogsStatsCollector {
 
     /**
      * Сортирует уникальные протоколы
+     *
      * @return возвращает лист с отсортированными протоколами
      */
     public List<String> getProtocolsSorted() {
         return codeUniq.stream()
-            .sorted((a, b) -> {
-                boolean aHttp = a.startsWith("HTTP/");
-                boolean bHttp = b.startsWith("HTTP/");
+                .sorted((a, b) -> {
+                    boolean aHttp = a.startsWith("HTTP/");
+                    boolean bHttp = b.startsWith("HTTP/");
 
-                if (aHttp && !bHttp) {
-                    return -1;
-                }
-                if (!aHttp && bHttp) {
-                    return 1;
-                }
-
-                if (aHttp && bHttp) {
-                    String[] pa = a.substring(5).split("\\.");
-                    String[] pb = b.substring(5).split("\\.");
-
-                    int majorA = Integer.parseInt(pa[0]);
-                    int majorB = Integer.parseInt(pb[0]);
-                    int cmpMajor = Integer.compare(majorA, majorB);
-                    if (cmpMajor != 0) {
-                        return cmpMajor;
+                    if (aHttp && !bHttp) {
+                        return -1;
+                    }
+                    if (!aHttp && bHttp) {
+                        return 1;
                     }
 
-                    int minorA = pa.length > 1 ? Integer.parseInt(pa[1]) : 0;
-                    int minorB = pb.length > 1 ? Integer.parseInt(pb[1]) : 0;
-                    int cmpMinor = Integer.compare(minorA, minorB);
-                    if (cmpMinor != 0) {
-                        return cmpMinor;
+                    if (aHttp && bHttp) {
+                        String[] pa = a.substring(5).split("\\.");
+                        String[] pb = b.substring(5).split("\\.");
+
+                        int majorA = Integer.parseInt(pa[0]);
+                        int majorB = Integer.parseInt(pb[0]);
+                        int cmpMajor = Integer.compare(majorA, majorB);
+                        if (cmpMajor != 0) {
+                            return cmpMajor;
+                        }
+
+                        int minorA = pa.length > 1 ? Integer.parseInt(pa[1]) : 0;
+                        int minorB = pb.length > 1 ? Integer.parseInt(pb[1]) : 0;
+                        int cmpMinor = Integer.compare(minorA, minorB);
+                        if (cmpMinor != 0) {
+                            return cmpMinor;
+                        }
+
+                        return a.compareTo(b);
                     }
 
                     return a.compareTo(b);
-                }
-
-                return a.compareTo(b);
-            })
-            .toList();
+                })
+                .toList();
     }
 }

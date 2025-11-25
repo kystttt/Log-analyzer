@@ -28,32 +28,32 @@ public class Application implements Runnable {
     private static final Logger log = LogManager.getLogger(Application.class);
 
     @Option(
-        names = {"--path", "-p"},
-        required = true,
-        description = "Путь(и) к логам: локальные файлы, glob-ы или URL",
-        arity = "1..*")
+            names = {"--path", "-p"},
+            required = true,
+            description = "Путь(и) к логам: локальные файлы, glob-ы или URL",
+            arity = "1..*")
     private String[] paths;
 
     @Option(
-        names = {"--format", "-f"},
-        required = true,
-        description = "Формат отчёта: json, markdown, adoc")
+            names = {"--format", "-f"},
+            required = true,
+            description = "Формат отчёта: json, markdown, adoc")
     private String format;
 
     @Option(
-        names = {"--output", "-o"},
-        required = true,
-        description = "Путь для файла статистики")
+            names = {"--output", "-o"},
+            required = true,
+            description = "Путь для файла статистики")
     private String outputPath;
 
     @Option(
-        names = {"--from"},
-        description = "Начальная дата в ISO8601 (yyyy-MM-dd)")
+            names = {"--from"},
+            description = "Начальная дата в ISO8601 (yyyy-MM-dd)")
     private String from;
 
     @Option(
-        names = {"--to"},
-        description = "Конечная дата в ISO8601 (yyyy-MM-dd)")
+            names = {"--to"},
+            description = "Конечная дата в ISO8601 (yyyy-MM-dd)")
     private String to;
 
     @Override
@@ -155,9 +155,7 @@ public class Application implements Runnable {
         }
     }
 
-    /**
-     * Проверка пути вывода
-     */
+    /** Проверка пути вывода */
     private void validateOutputPath(Path out, String format) throws IOException {
         Path fileNamePath = out.getFileName();
         if (fileNamePath == null) {
@@ -165,16 +163,16 @@ public class Application implements Runnable {
         }
         String fileName = fileNamePath.toString().toLowerCase();
         String expectedExt =
-            switch (format.toLowerCase()) {
-                case "json" -> ".json";
-                case "markdown" -> ".md";
-                case "adoc" -> ".ad";
-                default -> throw new IllegalArgumentException("Unsupported format: " + format);
-            };
+                switch (format.toLowerCase()) {
+                    case "json" -> ".json";
+                    case "markdown" -> ".md";
+                    case "adoc" -> ".ad";
+                    default -> throw new IllegalArgumentException("Unsupported format: " + format);
+                };
 
         if (!fileName.endsWith(expectedExt)) {
             throw new IllegalArgumentException(
-                "Output file extension must be " + expectedExt + " for format " + format);
+                    "Output file extension must be " + expectedExt + " for format " + format);
         }
 
         if (Files.exists(out)) {
