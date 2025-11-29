@@ -23,9 +23,9 @@ public class LogsStatsCollector {
     private int maxSizeValue;
     private int sumSizes;
     private final Map<Integer, Long> freq = new HashMap<>();
-    private final Map<String, Long> topResource = new HashMap<>();
+    private Map<String, Long> topResource = new HashMap<>();
     private final NavigableMap<Integer, Long> sizeFreq = new TreeMap<>();
-    private final Set<String> codeUniq = new HashSet<>();
+    private Set<String> codeUniq = new HashSet<>();
     private final Map<LocalDate, Long> dateFreq = new HashMap<>();
 
     /**
@@ -105,6 +105,10 @@ public class LogsStatsCollector {
                 .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue, (a, b) -> a, LinkedHashMap::new));
     }
 
+    public void setTopResource(Map<String, Long> top) {
+        this.topResource = top;
+    }
+
     /**
      * Геттер максимального размера ответа от сервера
      *
@@ -126,6 +130,21 @@ public class LogsStatsCollector {
         }
         double res = (double) sumSizes / countLines;
         return Math.round(res * 100.0) / 100.0;
+    }
+
+    public void setSumSize(int n) {
+        if (n < 0) return;
+        this.sumSizes = n;
+    }
+
+    /**
+     * Сеттер для указания количества строк
+     *
+     * @param n количество строк
+     */
+    public void setCountLines(long n) {
+        if (n < 0) return;
+        this.countLines = n;
     }
 
     /**
@@ -191,18 +210,13 @@ public class LogsStatsCollector {
      */
     public Map<LocalDate, Double> getDateStat() {
         return dateFreq.entrySet().stream()
-                .sorted(Map.Entry.comparingByKey()) // даты по возрастанию
+                .sorted(Map.Entry.comparingByKey())
                 .collect(Collectors.toMap(
                         Map.Entry::getKey, e -> calculPer(e.getValue()), (a, b) -> a, LinkedHashMap::new));
     }
 
-    /**
-     * Подхватыавает используемые протоколы
-     *
-     * @return возвращает множество с названиями протоколов, которые используются
-     */
-    public Set<String> getProtocolName() {
-        return codeUniq;
+    public void setCodeUniq(HashSet<String> st) {
+        this.codeUniq = st;
     }
 
     /**
