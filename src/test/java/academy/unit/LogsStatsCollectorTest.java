@@ -1,11 +1,12 @@
 package academy.unit;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import academy.core.LogsStatsCollector;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -24,15 +25,15 @@ public class LogsStatsCollectorTest {
     void avgSizeValueTest() {
         lscTest.setSumSize(3000);
         lscTest.setCountLines(50);
-        Assertions.assertEquals(60.00, lscTest.getAvgSizeValue());
+        assertEquals(60.00, lscTest.getAvgSizeValue());
 
         lscTest.setSumSize(7424);
         lscTest.setCountLines(123);
-        Assertions.assertEquals(60.36, lscTest.getAvgSizeValue());
+        assertEquals(60.36, lscTest.getAvgSizeValue());
 
         lscTest.setSumSize(0);
         lscTest.setCountLines(0);
-        Assertions.assertEquals(0.0, lscTest.getAvgSizeValue());
+        assertEquals(0.0, lscTest.getAvgSizeValue());
     }
 
     @Test
@@ -50,7 +51,7 @@ public class LogsStatsCollectorTest {
             tempStr.append("\n");
         }
         String answ = tempStr.toString();
-        Assertions.assertEquals(
+        assertEquals(
                 """
             HTTP/1.1
             HTTP/1.2
@@ -82,7 +83,7 @@ public class LogsStatsCollectorTest {
             tempStr.append("\n");
         }
         String top = tempStr.toString();
-        Assertions.assertEquals(
+        assertEquals(
                 """
             microsoft.com 631235
             lala 5415
@@ -116,7 +117,7 @@ public class LogsStatsCollectorTest {
             tempStr.append("\n");
         }
         String top = tempStr.toString();
-        Assertions.assertEquals(
+        assertEquals(
                 """
             microsoft.com 631235
             netflix.com 2415
