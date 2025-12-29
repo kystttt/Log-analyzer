@@ -57,11 +57,11 @@ public class LogPathResolver {
         }
 
         if (matches.isEmpty()) {
-            throw new IOException("No files match pattern: " + pattern);
+            throw new IllegalArgumentException("No files match pattern: " + pattern);
         }
         for (Path p : matches) {
             if (!isSupported(p)) {
-                throw new IOException("Unsupported file format: " + p);
+                throw new IllegalArgumentException("Unsupported file format: " + p);
             }
         }
         return matches;
