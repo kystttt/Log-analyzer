@@ -12,17 +12,19 @@ public class NginxLogParser implements LogParser {
     @Override
     public LogEntry parse(String line) throws ParseException {
         String[] parts = line.split(" ");
+        final int ipIdx = 0, dateIdx = 3, endDateShift = 9;
+        final int nameIdx = 6, protocolIdx = 7, sizeIdx = 9, statusIdx = 8;
         if (parts.length < 10) {
             throw new ParseException("Bad log line" + line, 0);
         }
-        String ip = parts[0];
-        String rawDate = parts[3].substring(1, parts[3].length() - 9);
+        String ip = parts[ipIdx];
+        String rawDate = parts[dateIdx].substring(1, parts[dateIdx].length() - endDateShift);
         var formatter = DateTimeFormatter.ofPattern("d/MMM/yyyy", Locale.ENGLISH);
         LocalDate date = LocalDate.parse(rawDate, formatter);
-        String name = parts[6];
-        String protocol = parts[7].replace("\"", "");
-        int status = Integer.parseInt(parts[8]);
-        int size = Integer.parseInt(parts[9]);
+        String name = parts[nameIdx];
+        String protocol = parts[protocolIdx].replace("\"", "");
+        int status = Integer.parseInt(parts[statusIdx]);
+        int size = Integer.parseInt(parts[sizeIdx]);
         return new LogEntry(ip, date, name, protocol, status, size);
     }
 }

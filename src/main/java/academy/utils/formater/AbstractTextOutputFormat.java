@@ -2,9 +2,9 @@ package academy.utils.formater;
 
 import academy.dto.LogReport;
 import academy.dto.RequestsPerDateStat;
+import java.net.HttpURLConnection;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -13,21 +13,22 @@ import java.util.stream.Collectors;
 public abstract class AbstractTextOutputFormat implements OutputFormat {
 
     protected static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd.MM.yyyy");
+    private static final String EMPTY_CELL = "-";
 
     /** Расшифровка кодов ответов HTTP */
     protected static final Map<Integer, String> STATUS_NAMES = Map.ofEntries(
-            Map.entry(200, "OK"),
-            Map.entry(201, "Created"),
-            Map.entry(204, "No Content"),
-            Map.entry(301, "Moved Permanently"),
-            Map.entry(302, "Found"),
-            Map.entry(304, "Not Modified"),
-            Map.entry(400, "Bad Request"),
-            Map.entry(401, "Unauthorized"),
-            Map.entry(403, "Forbidden"),
-            Map.entry(404, "Not Found"),
+            Map.entry(HttpURLConnection.HTTP_OK, "OK"),
+            Map.entry(HttpURLConnection.HTTP_CREATED, "Created"),
+            Map.entry(HttpURLConnection.HTTP_NO_CONTENT, "No Content"),
+            Map.entry(HttpURLConnection.HTTP_MOVED_PERM, "Moved Permanently"),
+            Map.entry(HttpURLConnection.HTTP_MOVED_TEMP, "Found"),
+            Map.entry(HttpURLConnection.HTTP_NOT_MODIFIED, "Not Modified"),
+            Map.entry(HttpURLConnection.HTTP_BAD_REQUEST, "Bad Request"),
+            Map.entry(HttpURLConnection.HTTP_UNAUTHORIZED, "Unauthorized"),
+            Map.entry(HttpURLConnection.HTTP_FORBIDDEN, "Forbidden"),
+            Map.entry(HttpURLConnection.HTTP_NOT_FOUND, "Not Found"),
             Map.entry(416, "Range Not Satisfiable"),
-            Map.entry(500, "Internal Server Error"),
+            Map.entry(HttpURLConnection.HTTP_INTERNAL_ERROR, "Internal Server Error"),
             Map.entry(502, "Bad Gateway"),
             Map.entry(503, "Service Unavailable"));
 
@@ -43,26 +44,22 @@ public abstract class AbstractTextOutputFormat implements OutputFormat {
 
     /** Считает все общие метрики, без привязки к Markdown/Adoc */
     protected GeneralInfo buildGeneralInfoData(LogReport report) {
-        String filesCell;
-        if (report.files() == null || report.files().isEmpty()) {
-            filesCell = "-";
-        } else {
-            filesCell = report.files().stream().map(f -> "`" + f + "`").collect(Collectors.joining(", "));
-        }
+        String filesCell = Optional.ofNullable(report.files())
+                .filter(files -> !files.isEmpty())
+                .map(files -> files.stream().map(f -> "`" + f + "`").collect(Collectors.joining(", ")))
+                .orElse(EMPTY_CELL);
 
-        String fromDateStr = "-";
-        String toDateStr = "-";
+        String fromDateStr = Optional.ofNullable(report.requestsPerDate())
+                .filter(list -> !list.isEmpty())
+                .flatMap(list -> list.stream().map(RequestsPerDateStat::date).min(LocalDate::compareTo))
+                .map(d -> d.format(DATE_FMT))
+                .orElse(EMPTY_CELL);
 
-        List<RequestsPerDateStat> dates = report.requestsPerDate();
-        if (dates != null && !dates.isEmpty()) {
-            Optional<LocalDate> min =
-                    dates.stream().map(RequestsPerDateStat::date).min(LocalDate::compareTo);
-            Optional<LocalDate> max =
-                    dates.stream().map(RequestsPerDateStat::date).max(LocalDate::compareTo);
-
-            fromDateStr = min.map(d -> d.format(DATE_FMT)).orElse("-");
-            toDateStr = max.map(d -> d.format(DATE_FMT)).orElse("-");
-        }
+        String toDateStr = Optional.ofNullable(report.requestsPerDate())
+                .filter(list -> !list.isEmpty())
+                .flatMap(list -> list.stream().map(RequestsPerDateStat::date).max(LocalDate::compareTo))
+                .map(d -> d.format(DATE_FMT))
+                .orElse(EMPTY_CELL);
 
         long totalCount = report.totalRequestsCount();
         double avg = report.responseSizeInBytes().average();

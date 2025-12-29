@@ -1,6 +1,6 @@
 package academy.acceptance;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import academy.core.LogParser;
 import academy.core.LogsStatsCollector;

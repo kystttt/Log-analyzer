@@ -8,17 +8,20 @@ import academy.utils.formater.OutputFormat;
 /** Фабрика, которая возвращает нужный нам формат */
 public class OutputFormatterFactory {
 
+    public OutputFormat get(String rawFormat) {
+        return get(ReportFormat.parse(rawFormat));
+    }
+
     /**
      * Выбирает нужный формат
      *
      * @param format введеное значение с флагом --format|-f
      */
-    public OutputFormat get(String format) {
-        return switch (format.toLowerCase()) {
-            case "json" -> new JsonOutputFormat();
-            case "markdown" -> new MarkdownOutputFormat();
-            case "adoc" -> new AdocOutputFormat();
-            default -> throw new IllegalArgumentException("Unsupported format: " + format);
+    public OutputFormat get(ReportFormat format) {
+        return switch (format) {
+            case JSON -> new JsonOutputFormat();
+            case MARKDOWN -> new MarkdownOutputFormat();
+            case ADOC -> new AdocOutputFormat();
         };
     }
 }

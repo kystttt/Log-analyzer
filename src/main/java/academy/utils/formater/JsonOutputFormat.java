@@ -10,21 +10,30 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 
 /** Переводит информацию лога к Json формату */
 public class JsonOutputFormat implements OutputFormat {
-    ObjectMapper mapper;
+    private final ObjectMapper mapper;
 
     public JsonOutputFormat() {
-        this.mapper = new ObjectMapper();
+        this.mapper = createMapper();
+    }
+
+    private static ObjectMapper createMapper() {
+        ObjectMapper mapper = new ObjectMapper();
         mapper.registerModule(new JavaTimeModule());
         mapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
         mapper.enable(SerializationFeature.INDENT_OUTPUT);
+        return mapper;
+    }
+
+    private static DefaultPrettyPrinter createPrettyPrinter() {
+        DefaultPrettyPrinter pp = new DefaultPrettyPrinter();
+        pp.indentArraysWith(DefaultIndenter.SYSTEM_LINEFEED_INSTANCE);
+        return pp;
     }
 
     @Override
     public String write(LogReport report) {
         try {
-            DefaultPrettyPrinter pp = new DefaultPrettyPrinter();
-            pp.indentArraysWith(DefaultIndenter.SYSTEM_LINEFEED_INSTANCE);
-            return mapper.writer(pp).writeValueAsString(report);
+            return mapper.writer(createPrettyPrinter()).writeValueAsString(report);
         } catch (JsonProcessingException e) {
             throw new RuntimeException("Не удалось сериализовать в JSON", e);
         }

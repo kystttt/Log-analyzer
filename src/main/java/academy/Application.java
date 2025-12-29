@@ -1,26 +1,17 @@
 package academy;
 
-import academy.core.LogParser;
-import academy.core.LogReportMapper;
-import academy.core.LogsStatsCollector;
 import academy.core.NginxLogParser;
-import academy.dto.LogReport;
 import academy.input.FileLogOpener;
-import academy.input.LogOpener;
 import academy.input.WebLogOpener;
+import academy.utils.DateRange;
+import academy.utils.LogAnalyzerRunner;
 import academy.utils.LogPathResolver;
 import academy.utils.OutputFormatterFactory;
-import academy.utils.formater.OutputFormat;
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
+import academy.utils.ReportFormat;
 import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
 import java.time.LocalDate;
-import java.time.format.DateTimeParseException;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Stream;
+import java.util.concurrent.Callable;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import picocli.CommandLine;
@@ -28,7 +19,7 @@ import picocli.CommandLine.Command;
 import picocli.CommandLine.Option;
 
 @Command(name = "log-analyzer", mixinStandardHelpOptions = true, description = "Анализирует Nginx логи")
-public class Application implements Runnable {
+public class Application implements Callable<Integer> {
 
     private static final Logger log = LogManager.getLogger(Application.class);
 
@@ -62,139 +53,35 @@ public class Application implements Runnable {
     private String to;
 
     @Override
-    public void run() {
+    public Integer call() {
         try {
-            LocalDate fromDate = null;
-            LocalDate toDate = null;
+            LocalDate fromDate = (from == null || from.isBlank()) ? null : LocalDate.parse(from);
+            LocalDate toDate = (to == null || to.isBlank()) ? null : LocalDate.parse(to);
 
-            if (from != null && !from.isBlank()) {
-                try {
-                    fromDate = LocalDate.parse(from);
-                } catch (DateTimeParseException e) {
-                    System.err.println("Bad --from date, expected ISO8601 yyyy-MM-dd: " + from);
-                    System.exit(2);
-                }
-            }
-            if (to != null && !to.isBlank()) {
-                try {
-                    toDate = LocalDate.parse(to);
-                } catch (DateTimeParseException e) {
-                    System.err.println("Bad --to date, expected ISO8601 yyyy-MM-dd: " + to);
-                    System.exit(2);
-                }
-            }
-            if (fromDate != null && toDate != null && !fromDate.isBefore(toDate) && !fromDate.equals(toDate)) {
-                System.err.println("--from must be < --to (inclusive range)");
-                System.exit(2);
-            }
+            AppConfig cfg = new AppConfig(
+                    List.of(paths), ReportFormat.parse(format), Path.of(outputPath), DateRange.of(fromDate, toDate));
 
-            LogParser parser = new NginxLogParser();
-            LogsStatsCollector stats = new LogsStatsCollector();
+            LogAnalyzerRunner runner = new LogAnalyzerRunner(
+                    new LogPathResolver(),
+                    new FileLogOpener(),
+                    new WebLogOpener(),
+                    new NginxLogParser(),
+                    new OutputFormatterFactory());
 
-            LogPathResolver resolver = new LogPathResolver();
-            LogOpener fileOpener = new FileLogOpener();
-            LogOpener webOpener = new WebLogOpener();
-            OutputFormatterFactory factory = new OutputFormatterFactory();
-            OutputFormat formatter = factory.get(format);
+            runner.run(cfg);
+            return 0;
 
-            List<String> reportFiles = new ArrayList<>();
-
-            for (String p : paths) {
-                if (resolver.isRemote(p)) {
-                    ensureSupportedExtension(p);
-                    log.info("Reading remote log: {}", p);
-                    try (Stream<String> lines = webOpener.openLog(p)) {
-                        stats.acceptAll(lines, parser, fromDate, toDate);
-                    }
-                    reportFiles.add(p);
-                } else {
-                    log.info("Resolving local pattern: {}", p);
-                    List<Path> files = resolver.resolveLocal(p);
-                    for (Path path : files) {
-                        if (path == null) {
-                            log.warn("Resolved path is null, skipping");
-                            continue;
-                        }
-                        log.info("Reading local log: {}", path);
-                        try (Stream<String> lines = fileOpener.openLog(path.toString())) {
-                            stats.acceptAll(lines, parser, fromDate, toDate);
-                        }
-                        Path fileNamePath = path.getFileName();
-                        if (fileNamePath == null) {
-                            reportFiles.add(path.toString());
-                        } else {
-                            reportFiles.add(fileNamePath.toString());
-                        }
-                    }
-                }
-            }
-            if (stats.getCountLines() == 0) {
-                System.err.println("No log lines were processed (check paths / filters)");
-                System.exit(2);
-            }
-
-            LogReport report = LogReportMapper.fromStats(stats, reportFiles);
-
-            Path out = Path.of(outputPath);
-            validateOutputPath(out, format);
-
-            String text = formatter.write(report);
-            Files.writeString(out, text, StandardCharsets.UTF_8, StandardOpenOption.CREATE_NEW);
-
-            log.info("Report written to {}", out.toAbsolutePath());
-        } catch (IllegalArgumentException | IOException e) {
+        } catch (java.time.format.DateTimeParseException e) {
+            System.err.println("Bad date, expected ISO8601 yyyy-MM-dd: " + e.getParsedString());
+            return 2;
+        } catch (IllegalArgumentException e) {
             System.err.println(e.getMessage());
             log.error("Usage error", e);
-            System.exit(2);
+            return 2;
         } catch (Exception e) {
             log.error("Unexpected error", e);
             System.err.println("Unexpected error: " + e.getMessage());
-            System.exit(1);
-        }
-    }
-
-    private void ensureSupportedExtension(String url) {
-        String lower = url.toLowerCase();
-        if (!(lower.endsWith(".log") || lower.endsWith(".txt"))) {
-            throw new IllegalArgumentException("Remote file must have .log or .txt extension: " + url);
-        }
-    }
-
-    /** Проверка пути вывода */
-    private void validateOutputPath(Path out, String format) throws IOException {
-        Path fileNamePath = out.getFileName();
-        if (fileNamePath == null) {
-            throw new IllegalArgumentException("Output path must contain file name: " + out);
-        }
-        String fileName = fileNamePath.toString().toLowerCase();
-        String expectedExt =
-                switch (format.toLowerCase()) {
-                    case "json" -> ".json";
-                    case "markdown" -> ".md";
-                    case "adoc" -> ".ad";
-                    default -> throw new IllegalArgumentException("Unsupported format: " + format);
-                };
-
-        if (!fileName.endsWith(expectedExt)) {
-            throw new IllegalArgumentException(
-                    "Output file extension must be " + expectedExt + " for format " + format);
-        }
-
-        if (Files.exists(out)) {
-            throw new IllegalArgumentException("Output file already exists: " + out);
-        }
-
-        Path parent = out.getParent();
-        if (parent != null) {
-            if (!Files.exists(parent)) {
-                throw new IllegalArgumentException("Output directory does not exist: " + parent);
-            }
-            if (!Files.isDirectory(parent)) {
-                throw new IllegalArgumentException("Output parent is not a directory: " + parent);
-            }
-            if (!Files.isWritable(parent)) {
-                throw new IllegalArgumentException("Output directory is not writable: " + parent);
-            }
+            return 1;
         }
     }
 
