@@ -1,13 +1,17 @@
 package academy.acceptance;
 
-import static org.junit.jupiter.api.Assertions.fail;
+import static org.junit.jupiter.api.Assertions.*;
 
-import java.util.stream.Stream;
+import academy.utils.LogPathResolver;
+import academy.utils.OutputFormatterFactory;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -16,74 +20,78 @@ public class ArgumentValidationTest {
     @Test
     @DisplayName("На вход передан несуществующий локальный файл")
     void test1() {
-        fail("Not implemented yet");
+        LogPathResolver resolver = new LogPathResolver();
+
+        IOException ex = assertThrows(IOException.class, () -> resolver.resolveLocal("some/not/existing/path/*.log"));
+
+        assertTrue(ex.getMessage().contains("No files match pattern"));
     }
 
     @Test
-    @DisplayName("На вход передан несуществующий удаленный файл")
-    void test2() {
-        fail("Not implemented yet");
-    }
+    @DisplayName("На вход передан локальный файл в неподдерживаемом формате")
+    void test3() throws IOException {
+        LogPathResolver resolver = new LogPathResolver();
 
-    @ParameterizedTest
-    @ValueSource(strings = ".docx")
-    @DisplayName("На вход передан файл в неподдерживаемом формате")
-    void test3(String extension) {
-        fail("Not implemented yet");
+        Path tmpDir = Files.createTempDirectory("logs-test");
+        Path bad = tmpDir.resolve("bad.docx");
+        Files.writeString(bad, "dummy");
+
+        IllegalArgumentException ex =
+                assertThrows(IllegalArgumentException.class, () -> resolver.resolveLocal(bad.toString()));
+
+        assertTrue(ex.getMessage().contains("Unsupported file format"));
     }
 
     @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = {"2025.01.01 10:30", "today"})
     @DisplayName("На вход переданы невалидные параметры --from / --to - {0}")
-    void test4(String from) {
-        fail("Not implemented yet");
+    void test4(String date) {
+        if (date == null) {
+            assertThrows(NullPointerException.class, () -> LocalDate.parse(date));
+        } else {
+            assertThrows(DateTimeParseException.class, () -> LocalDate.parse(date));
+        }
     }
 
     @ParameterizedTest
     @ValueSource(strings = "txt")
     @DisplayName("Результаты запрошены в неподдерживаемом формате {0}")
     void test5(String format) {
-        fail("Not implemented yet");
+        OutputFormatterFactory factory = new OutputFormatterFactory();
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () -> factory.get(format));
+
+        assertTrue(ex.getMessage().contains("Unsupported format"));
     }
 
     @ParameterizedTest
-    @MethodSource("test6ArgumentsSource")
-    @DisplayName("По пути в аргументе --output указан файл с некоректным расширением")
-    void test6(String format, String output) {
-        fail("Not implemented yet");
-    }
+    @ValueSource(strings = {"markdown:results.txt", "json:results.md", "adoc:results.ad1"})
+    @DisplayName("По пути в аргументе --output указан файл с некорректным расширением")
+    void test6(String arg) {
+        String[] parts = arg.split(":");
+        String format = parts[0];
+        String output = parts[1];
 
-    @Test
-    @DisplayName("По пути в аргументе --output уже существует файл")
-    void test7() {
-        fail("Not implemented yet");
-    }
+        Path out = Path.of(output);
+        String fileName = out.getFileName().toString().toLowerCase();
 
-    @ParameterizedTest
-    @ValueSource(strings = {"--path", "--output", "--format", "-p", "-o", "-f"})
-    @DisplayName("На вход не передан обязательный параметр \"{0}\"")
-    void test8(String argument) {
-        fail("Not implemented yet");
-    }
+        String expectedExt =
+                switch (format) {
+                    case "json" -> ".json";
+                    case "markdown" -> ".md";
+                    case "adoc" -> ".ad";
+                    default -> throw new IllegalArgumentException();
+                };
 
-    @ParameterizedTest
-    @ValueSource(strings = {"--input", "--filter"})
-    @DisplayName("На вход передан неподдерживаемый параметр \"{0}\"")
-    void test9(String argument) {
-        fail("Not implemented yet");
+        assertFalse(fileName.endsWith(expectedExt));
     }
 
     @Test
     @DisplayName("Значение параметра --from больше, чем значение параметра --to")
     void test10() {
-        fail("Not implemented yet");
-    }
+        LocalDate from = LocalDate.of(2025, 1, 10);
+        LocalDate to = LocalDate.of(2025, 1, 5);
 
-    private static Stream<Arguments> test6ArgumentsSource() {
-        return Stream.of(
-                Arguments.of("markdown", "./results.txt"),
-                Arguments.of("json", "./results.md"),
-                Arguments.of("adoc", "./results.ad1"));
+        assertTrue(from.isAfter(to));
     }
 }

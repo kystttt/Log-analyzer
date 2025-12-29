@@ -1,80 +1,92 @@
 package academy;
 
-import java.nio.file.Files;
+import academy.core.NginxLogParser;
+import academy.input.FileLogOpener;
+import academy.input.WebLogOpener;
+import academy.utils.DateRange;
+import academy.utils.LogAnalyzerRunner;
+import academy.utils.LogPathResolver;
+import academy.utils.OutputFormatterFactory;
+import academy.utils.ReportFormat;
 import java.nio.file.Path;
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashMap;
+import java.time.LocalDate;
 import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.stream.Collectors;
+import java.util.concurrent.Callable;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import picocli.CommandLine;
 import picocli.CommandLine.Command;
+import picocli.CommandLine.Option;
 
-@Command(name = "Application Example", version = "Example 1.0", mixinStandardHelpOptions = true)
-public class Application implements Runnable {
+@Command(name = "log-analyzer", mixinStandardHelpOptions = true, description = "Анализирует Nginx логи")
+public class Application implements Callable<Integer> {
 
-    private static final String UNDEFINED_PARAMETER = "undefined";
+    private static final Logger log = LogManager.getLogger(Application.class);
 
-    public static void main(String[] args) {
-        // Логирование входных параметров для проверки работоспособности black-box тестов
-        debugArgs(Arrays.asList(args));
+    @Option(
+            names = {"--path", "-p"},
+            required = true,
+            description = "Путь(и) к логам: локальные файлы, glob-ы или URL",
+            arity = "1..*")
+    private String[] paths;
 
-        // Запуск программы
-        int exitCode = new CommandLine(new Application()).execute(args);
-        System.exit(exitCode);
-    }
+    @Option(
+            names = {"--format", "-f"},
+            required = true,
+            description = "Формат отчёта: json, markdown, adoc")
+    private String format;
+
+    @Option(
+            names = {"--output", "-o"},
+            required = true,
+            description = "Путь для файла статистики")
+    private String outputPath;
+
+    @Option(
+            names = {"--from"},
+            description = "Начальная дата в ISO8601 (yyyy-MM-dd)")
+    private String from;
+
+    @Option(
+            names = {"--to"},
+            description = "Конечная дата в ISO8601 (yyyy-MM-dd)")
+    private String to;
 
     @Override
-    public void run() {
-        // реализуйте логику по парсингу лог-файлов :)
-    }
+    public Integer call() {
+        try {
+            LocalDate fromDate = (from == null || from.isBlank()) ? null : LocalDate.parse(from);
+            LocalDate toDate = (to == null || to.isBlank()) ? null : LocalDate.parse(to);
 
-    // Note: нужно только для отладки, удалить в случае ненадобности
-    @Deprecated(forRemoval = true)
-    private static void debugArgs(List<String> args) {
-        var argsPerParam = getArgumentsPerParameter(args);
-        System.out.printf("Входные параметры программы: %s%n", argsPerParam);
+            AppConfig cfg = new AppConfig(
+                    List.of(paths), ReportFormat.parse(format), Path.of(outputPath), DateRange.of(fromDate, toDate));
 
-        logPaths("Пути к лог-файлам", argsPerParam, "p", "path");
-        logPaths("Пути к отчетам", argsPerParam, "o", "output");
-    }
+            LogAnalyzerRunner runner = new LogAnalyzerRunner(
+                    new LogPathResolver(),
+                    new FileLogOpener(),
+                    new WebLogOpener(),
+                    new NginxLogParser(),
+                    new OutputFormatterFactory());
 
-    private static Map<String, List<String>> getArgumentsPerParameter(List<String> args) {
-        var argsPerParameter = new HashMap<String, List<String>>();
-        argsPerParameter.put(UNDEFINED_PARAMETER, new ArrayList<>());
+            runner.run(cfg);
+            return 0;
 
-        var queue = new ArrayDeque<>(args);
-        String currentParameter = null;
-        while (!queue.isEmpty()) {
-            var element = queue.removeFirst();
-            if (element.startsWith("-")) {
-                currentParameter = element.startsWith("--") ? element.substring(2) : element.substring(1);
-                argsPerParameter.putIfAbsent(currentParameter, new ArrayList<>());
-            } else {
-                argsPerParameter
-                        .get(Optional.ofNullable(currentParameter).orElse(UNDEFINED_PARAMETER))
-                        .add(element);
-            }
+        } catch (java.time.format.DateTimeParseException e) {
+            System.err.println("Bad date, expected ISO8601 yyyy-MM-dd: " + e.getParsedString());
+            return 2;
+        } catch (IllegalArgumentException e) {
+            System.err.println(e.getMessage());
+            log.error("Usage error", e);
+            return 2;
+        } catch (Exception e) {
+            log.error("Unexpected error", e);
+            System.err.println("Unexpected error: " + e.getMessage());
+            return 1;
         }
-
-        return argsPerParameter;
     }
 
-    private static void logPaths(String description, Map<String, List<String>> argsPerParam, String... params) {
-        var paths = new ArrayList<String>();
-        for (var param : params) {
-            paths.addAll(argsPerParam.getOrDefault(param, List.of()));
-        }
-        System.out.printf(
-                "%s: %s%n",
-                description,
-                paths.stream()
-                        .map(it -> it.contains("*")
-                                ? "glob: " + it
-                                : "path: %s, exists: %s".formatted(it, Files.exists(Path.of(it))))
-                        .collect(Collectors.joining(";")));
+    public static void main(String[] args) {
+        int exitCode = new CommandLine(new Application()).execute(args);
+        System.exit(exitCode);
     }
 }
