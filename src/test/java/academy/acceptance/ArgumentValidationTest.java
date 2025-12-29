@@ -36,7 +36,8 @@ public class ArgumentValidationTest {
         Path bad = tmpDir.resolve("bad.docx");
         Files.writeString(bad, "dummy");
 
-        IOException ex = assertThrows(IOException.class, () -> resolver.resolveLocal(bad.toString()));
+        IllegalArgumentException ex =
+                assertThrows(IllegalArgumentException.class, () -> resolver.resolveLocal(bad.toString()));
 
         assertTrue(ex.getMessage().contains("Unsupported file format"));
     }

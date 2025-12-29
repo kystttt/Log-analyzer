@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import academy.utils.LogPathResolver;
-import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -17,7 +16,7 @@ public class LogPathResolverTest {
     private final LogPathResolver resolver = new LogPathResolver();
 
     @Test
-    void resolveLocal_shouldReturnMatchingLogFiles(@TempDir Path tempDir) throws IOException {
+    void resolveLocal_shouldReturnMatchingLogFiles(@TempDir Path tempDir) throws Exception {
         Path logsDir = tempDir.resolve("logs");
         Files.createDirectories(logsDir);
 
@@ -36,7 +35,9 @@ public class LogPathResolverTest {
     @Test
     void resolveLocal_shouldThrowIfNoFilesMatch(@TempDir Path tempDir) {
         String pattern = tempDir.toString().replace("\\", "/") + "/*.log";
-        IOException ex = assertThrows(IOException.class, () -> resolver.resolveLocal(pattern));
+
+        IllegalArgumentException ex =
+                assertThrows(IllegalArgumentException.class, () -> resolver.resolveLocal(pattern));
 
         assertTrue(ex.getMessage().contains("No files match pattern"));
     }
